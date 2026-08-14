@@ -6,6 +6,8 @@ import React from "react";
 
 import prisma from "@/db";
 
+export const dynamic = "force-dynamic";
+
 const InfoSenter = async () => {
   const auctions = await prisma.auction.findMany({
     where: {
