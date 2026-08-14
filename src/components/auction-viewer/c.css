@@ -1,0 +1,49 @@
+.circular-progress {
+    width: 200px;
+    height: 200px;
+    position: relative;
+    border-radius: 50%;
+    background: #ffcc99; /* Light orange background */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .progress-inner {
+    width: 170px;
+    height: 170px;
+    background-color: #fff;
+    border-radius: 50%;
+    position: relative;
+  }
+  
+  .progress-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 50%;
+    z-index: 1;
+  }
+  
+  .text-center h1 {
+    color: #111;
+  }
+  
+  .text-red-600 {
+    font-size: 1rem;
+  }
+  
+  .text-lg {
+    color: #222;
+  }
+  
+  .mt-4 {
+    margin-top: 1rem;
+  }
+  
+  .text-xl {
+    font-size: 1.25rem;
+  }
+  

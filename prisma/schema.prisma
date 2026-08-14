@@ -1,0 +1,249 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  emailForNotifications String
+  password              String
+  contactNo             String
+  name                  String?
+  contactPerson         String?
+  companyName           String?
+  organizationNo        String?
+  postalNo              String
+  city                  String
+  address               String
+  dateOfBirth           DateTime?
+  by                    String?
+  website               String?
+
+  acceptTerms   Boolean @default(false)
+  auctionsEmail Boolean @default(false)
+  bidEmail      Boolean @default(false)
+  isSeller      Boolean @default(false)
+  isBuyer       Boolean @default(false)
+
+  type String
+
+  isVerified      Boolean  @default(false)
+  notVerifyReason String?
+  alerts          String[]
+
+  adminId       String? // Foreign key to Admin assigned by Super Admin
+  adminName     String? // Admin Name assigned by Super Admin
+  assignedAdmin Admin?  @relation(fields: [adminId], references: [id])
+  adminEmail    String? // Admin Email assigned by Super Admin  
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  auctionsSold   SoldAuction[] @relation("UserSeller")
+  auctionsBought SoldAuction[] @relation("UserBuyer")
+  auctions       Auction[]     @relation("UserAuctions")
+  bids           Bid[]
+
+  Auction Auction[]
+
+  Admin Admin[] @relation("AssignedSellers")
+
+  verifiedAdmins Admin[] @relation("VerifiedUsers")
+}
+
+model Admin {
+  id               String    @id @default(cuid())
+  email            String    @unique
+  password         String
+  contactNo        String
+  firstName        String?
+  lastName         String?
+  role             AdminRole // Role (Super Admin or Admin)
+  socialSecurityNo String?
+  // Relation to Users for assigned assistance
+  assignedSellers  User[]    @relation("AssignedSellers")
+
+  // Super Admin can verify sellers
+  verifiedUsers User[] @relation("VerifiedUsers")
+
+  // Relation to Auctions for approvals
+  approvedAuctions Auction[] @relation("ApprovedAuctions")
+  isBlocked        Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  User User[]
+}
+
+model Auction {
+  id String @id @unique @default(cuid())
+
+  // Seller Details
+  sellerId      String
+  sellerDetails User   @relation("UserAuctions", fields: [sellerId], references: [id])
+
+  // Car Details
+  carRegistrationNo    String?
+  place                String
+  description          String
+  images               String[]
+  brand                String
+  model                String
+  yearModel            String
+  kilometer            String
+  cylinderVolume       String
+  effect               String
+  color                String
+  gearType             String
+  operatingType        String
+  fuel                 String
+  descriptionCondition String
+  equipment            String[]
+  minimumPrice         Int?
+
+  // Documents
+  documents String[]
+
+  // Auction Details
+  auctionTime    String
+  status         AuctionStatus         @default(AWAITING_APPROVAL)
+  approvalStatus AuctionApprovalStatus @default(PENDING) // Admin will approve or reject
+  adminId        String? // Admin who approved or rejected
+  approvedBy     Admin?                @relation("ApprovedAuctions", fields: [adminId], references: [id])
+  adminName      String? // Admin Name who approved or rejected
+  approvedTime   DateTime?
+
+  // Bids
+  bids          Bid[]
+  topBidId      String?
+  topBid        Float   @default(0)
+  totalBids     Int     @default(0)
+  isBidAccepted Boolean @default(false)
+
+  isDelivered Boolean @default(false)
+
+  auctionFee              Int     @default(5000)
+  auctionRejectionMessage String?
+  minimumBid              Int?    @default(1000)
+  sellAs                  String? @default("Næringsvirksomhet")
+
+  // Buyer Details
+  buyerId      String?
+  buyerDetails User?   @relation(fields: [buyerId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  auctionFolderName String? @default("Nettauto.no")
+  auctionFolderId  Int?   @default(1)
+  auctionFolder    AuctionFolders? @relation(fields: [auctionFolderId], references: [id])
+
+  SoldAuction SoldAuction[]
+}
+
+model Bid {
+  id String @id @default(cuid())
+
+  // Buyer Details
+  buyerId String
+  buyer   User   @relation(fields: [buyerId], references: [id])
+
+  // Auction Details
+  auctionId String
+  auction   Auction @relation(fields: [auctionId], references: [id])
+
+  bidAmount Float
+  bidTime   DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SoldAuction {
+  id String @id @default(cuid())
+
+  // Relations
+  sellerId String
+  seller   User   @relation("UserSeller", fields: [sellerId], references: [id])
+
+  buyerId String
+  buyer   User   @relation("UserBuyer", fields: [buyerId], references: [id])
+
+  auctionId String
+  auction   Auction @relation(fields: [auctionId], references: [id])
+
+  amount Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Info {
+  id String @id
+
+  isAuctionOpened    Boolean @default(true)
+  auctionCloseReason String?
+
+  auctionFee   Int      @default(5000)
+  equipment    String[]
+  color        String[]
+  gearType     String[]
+  fuel         String[]
+  city         String[]
+  genCondition String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  adminEmails String[]
+}
+
+model AuctionFolders {
+  id Int @id @default(autoincrement())
+
+  auction   Auction[] 
+
+  images      String[]
+  folderName String
+  subtitle   String
+  description String
+  businessCustomerOnly Boolean @default(false)
+
+  passwordRequired Boolean @default(false)
+  password   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum UserType {
+  PRIVATE
+  BUSINESS
+}
+
+enum AuctionStatus {
+  AWAITING_APPROVAL
+  APPROVED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum AuctionApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
